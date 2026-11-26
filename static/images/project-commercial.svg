@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480">
+  <defs>
+    <linearGradient id="bgc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1320"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#bgc)"/>
+  <rect x="0" y="405" width="800" height="75" fill="#0f172a"/>
+  <rect x="160" y="70" width="210" height="335" fill="#1e3a5f" stroke="#64748b" stroke-width="3"/>
+  <rect x="370" y="120" width="260" height="285" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+  <rect x="180" y="95" width="170" height="260" fill="url(#glass)" opacity="0.75"/>
+  <line x1="180" y1="145" x2="350" y2="145" stroke="#e2e8f0" stroke-width="2" opacity="0.5"/>
+  <line x1="180" y1="195" x2="350" y2="195" stroke="#e2e8f0" stroke-width="2" opacity="0.5"/>
+  <line x1="180" y1="245" x2="350" y2="245" stroke="#e2e8f0" stroke-width="2" opacity="0.5"/>
+  <line x1="180" y1="295" x2="350" y2="295" stroke="#e2e8f0" stroke-width="2" opacity="0.5"/>
+  <rect x="395" y="150" width="95" height="210" fill="url(#glass)" opacity="0.65"/>
+  <rect x="510" y="150" width="95" height="210" fill="#f59e0b" opacity="0.8"/>
+  <rect x="150" y="60" width="230" height="12" fill="#f59e0b"/>
+  <rect x="650" y="90" width="8" height="315" fill="#f59e0b"/>
+  <line x1="560" y1="100" x2="730" y2="100" stroke="#fbbf24" stroke-width="6"/>
+</svg>

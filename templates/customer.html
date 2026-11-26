@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G.V.Chowdary Constructions</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark">GC</span>
+        <span>
+          <strong>G.V.Chowdary</strong>
+          <small>Constructions &amp; Infra</small>
+        </span>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#projects">Projects</a>
+        <a href="#services">Services</a>
+        <a href="#submit-project">Submit Project</a>
+        <a href="#contact">Contact Us</a>
+        <a href="/owner" class="btn btn-outline btn-sm">Owner Login</a>
+      </nav>
+      <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu">&#9776;</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-simple">
+      <h1>Quality Residential &amp; Infrastructure Construction</h1>
+      <p class="hero-lead">
+        View our completed and ongoing construction projects, or submit your project details to get started with our team.
+      </p>
+      <div class="hero-actions">
+        <a href="#projects" class="btn btn-primary">View Projects</a>
+        <a href="#submit-project" class="btn btn-secondary">Submit a Project</a>
+      </div>
+      <div class="hero-stats" id="heroStats">
+        <div class="stat-box">
+          <strong id="statTotal">--</strong>
+          <span>Total Projects</span>
+        </div>
+        <div class="stat-box">
+          <strong id="statCompleted">--</strong>
+          <span>Completed</span>
+        </div>
+        <div class="stat-box">
+          <strong id="statOngoing">--</strong>
+          <span>Ongoing</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="projects">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Our Projects</h2>
+          <p>Browse completed works and current construction progress.</p>
+        </div>
+        <div class="search-wrap">
+          <input type="text" id="projectSearch" placeholder="Search projects or city..." />
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group" id="categoryFilters">
+          <button class="chip active" data-category="All">All</button>
+          <button class="chip" data-category="Residential">Residential</button>
+          <button class="chip" data-category="Infrastructure">Infrastructure</button>
+        </div>
+        <div class="filter-group" id="statusFilters">
+          <button class="chip chip-soft active" data-status="All">All Status</button>
+          <button class="chip chip-soft" data-status="Completed">Completed</button>
+          <button class="chip chip-soft" data-status="Ongoing">Ongoing</button>
+        </div>
+      </div>
+
+      <div class="projects-grid" id="projectsGrid">
+        <div class="loading-state">Loading projects...</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="services">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Our Services</h2>
+          <p>Reliable construction from planning to handover.</p>
+        </div>
+      </div>
+      <div class="services-grid">
+        <article class="service-card">
+          <h3>Residential Construction</h3>
+          <p>Independent homes, duplexes, and residential apartments built with quality materials and clear timelines.</p>
+        </article>
+        <article class="service-card">
+          <h3>Infrastructure Works</h3>
+          <p>Roads, drainage, civic structures, and commercial site development handled end-to-end.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="submit-project">
+    <div class="container two-col-layout">
+      <div class="form-panel">
+        <h2>Submit Your Project</h2>
+        <p class="panel-sub">Share your requirements below. The owner will review your request and respond with a quote.</p>
+
+        <form id="projectRequestForm" class="styled-form">
+          <div class="form-row">
+            <div class="field">
+              <label for="reqName">Full Name *</label>
+              <input id="reqName" name="client_name" required placeholder="Your name" />
+            </div>
+            <div class="field">
+              <label for="reqPhone">Phone Number *</label>
+              <input id="reqPhone" name="phone" required placeholder="+91 98765 43210" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="reqEmail">Email Address *</label>
+              <input id="reqEmail" type="email" name="email" required placeholder="you@example.com" />
+            </div>
+            <div class="field">
+              <label for="reqCategory">Project Type *</label>
+              <select id="reqCategory" name="category" required>
+                <option value="Residential">Residential</option>
+                <option value="Infrastructure">Infrastructure</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reqTitle">Project Title *</label>
+            <input id="reqTitle" name="project_title" required placeholder="e.g., 3BHK House Construction" />
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="reqLocation">Location / City *</label>
+              <input id="reqLocation" name="location" required placeholder="City or area" />
+            </div>
+            <div class="field">
+              <label for="reqArea">Plot / Built-up Area</label>
+              <input id="reqArea" name="area_sqft" placeholder="e.g., 2,400 sq.ft" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="reqBudget">Estimated Budget *</label>
+              <input id="reqBudget" name="estimated_budget" required placeholder="e.g., 45 Lakhs" />
+            </div>
+            <div class="field">
+              <label for="reqTimeline">Target Timeline</label>
+              <input id="reqTimeline" name="timeline" placeholder="e.g., 10 Months" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reqRequirements">Project Requirements *</label>
+            <textarea id="reqRequirements" name="requirements" rows="4" required placeholder="Describe your building plans and requirements..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Submit Project Request</button>
+          <div id="projectRequestFeedback" class="form-feedback" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <aside class="tracker-panel">
+        <h3>Check Request Status</h3>
+        <p class="panel-sub">Enter your Reference Code (e.g., <code>APEX-2026-101</code>) to check approval status and quote.</p>
+
+        <form id="trackRequestForm" class="tracker-form">
+          <input type="text" id="trackCodeInput" placeholder="Reference Code" required />
+          <button type="submit" class="btn btn-secondary">Check</button>
+        </form>
+
+        <div id="trackResult" class="track-result hidden"></div>
+
+        <div class="why-us-box">
+          <h4>How It Works</h4>
+          <ol class="process-steps">
+            <li>1. Submit your site details and budget.</li>
+            <li>2. The owner reviews your scope and sends a quote.</li>
+            <li>3. Once accepted, work begins with live progress updates.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="contact">
+    <div class="container two-col-layout">
+      <div class="form-panel">
+        <h2>Contact Us</h2>
+        <p class="panel-sub">Reach out for site visits, consultations, or general inquiries.</p>
+
+        <div class="contact-cards">
+          <div class="contact-item">
+            <strong>Office Address</strong>
+            <p>Plot 42, Outer Ring Engineering Enclave, Bengaluru 560066</p>
+          </div>
+          <div class="contact-item">
+            <strong>Phone</strong>
+            <p>+91 80 4120 8899 &bull; +91 98450 77112</p>
+          </div>
+          <div class="contact-item">
+            <strong>Email</strong>
+            <p>thulasigv14@gmail.com</p>
+          </div>
+          <div class="contact-item">
+            <strong>Hours</strong>
+            <p>Mon - Sat: 9:00 AM - 6:30 PM</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <h3>Send a Message</h3>
+        <form id="contactForm" class="styled-form">
+          <div class="form-row">
+            <div class="field">
+              <label for="contactName">Name *</label>
+              <input id="contactName" name="name" required placeholder="Your name" />
+            </div>
+            <div class="field">
+              <label for="contactPhone">Phone</label>
+              <input id="contactPhone" name="phone" placeholder="+91 ..." />
+            </div>
+          </div>
+          <div class="field">
+            <label for="contactEmail">Email *</label>
+            <input id="contactEmail" type="email" name="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="contactSubject">Subject *</label>
+            <input id="contactSubject" name="subject" required placeholder="Subject" />
+          </div>
+          <div class="field">
+            <label for="contactMessage">Message *</label>
+            <textarea id="contactMessage" name="message" rows="4" required placeholder="Write your message..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Send Message</button>
+          <div id="contactFeedback" class="form-feedback" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 G.V.Chowdary. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#projects">Projects</a>
+        <a href="#submit-project">Submit Project</a>
+        <a href="#contact">Contact</a>
+        <a href="/owner">Owner Login</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="projectModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-close" id="closeProjectModal" aria-label="Close modal">&times;</button>
+      <div id="projectModalBody"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/customer.js"></script>
+</body>
+</html>
