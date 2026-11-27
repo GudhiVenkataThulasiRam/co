@@ -10,7 +10,11 @@ def run_tests():
 
     r_welcome = c.get("/")
     assert r_welcome.status_code == 200
-    assert b"Enter Customer Dashboard" in r_welcome.data
+    assert b"Welcome to Dashboard" in r_welcome.data
+    assert b"11-189, SV Nagar, Tirupati" in r_welcome.data
+    assert b"View Projects" not in r_welcome.data
+    assert b"Submit a Project" not in r_welcome.data
+    assert b"Contact Us" not in r_welcome.data
     assert b"/portal" in r_welcome.data
     assert b"/owner" not in r_welcome.data
     assert b"APEX" not in r_welcome.data
@@ -18,6 +22,7 @@ def run_tests():
     r_cust = c.get("/portal")
     assert r_cust.status_code == 200
     assert b"Submit Your Project" in r_cust.data
+    assert b"projectSearch" not in r_cust.data
     assert b"/owner" not in r_cust.data
     assert b"APEX" not in r_cust.data
 

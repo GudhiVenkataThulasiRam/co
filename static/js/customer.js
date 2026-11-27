@@ -2,12 +2,10 @@
   const state = {
     category: "All",
     status: "All",
-    search: "",
     projects: [],
   };
 
   const projectsGrid = document.getElementById("projectsGrid");
-  const projectSearch = document.getElementById("projectSearch");
   const projectModal = document.getElementById("projectModal");
   const projectModalBody = document.getElementById("projectModalBody");
   const closeProjectModal = document.getElementById("closeProjectModal");
@@ -47,7 +45,6 @@
     const params = new URLSearchParams({
       category: state.category,
       status: state.status,
-      q: state.search,
     });
     try {
       const res = await fetch(`/api/projects?${params.toString()}`);
@@ -184,15 +181,6 @@
     btn.classList.add("active");
     state.status = btn.dataset.status;
     loadProjects();
-  });
-
-  let searchTimer;
-  projectSearch.addEventListener("input", () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      state.search = projectSearch.value.trim();
-      loadProjects();
-    }, 220);
   });
 
   projectsGrid.addEventListener("click", (e) => {

@@ -67,7 +67,7 @@ def allowed_file(filename):
 def owner_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if not session.get("is_owner"):
+        if not session.get("owner_authed"):
             return jsonify({"error": "Owner authentication required"}), 401
         return fn(*args, **kwargs)
     return wrapper
@@ -210,7 +210,7 @@ init_db()
 @app.route("/")
 def customer_welcome():
     if PORTAL_MODE == "owner":
-        if not session.get("is_owner"):
+        if not session.get("owner_authed"):
             return render_template("owner_login.html")
         return render_template("owner.html")
     return render_template("welcome.html")
@@ -274,7 +274,7 @@ def send_reset_email(recipient_email, reset_link):
 def owner_portal():
     if PORTAL_MODE == "customer":
         return jsonify({"error": "Not found"}), 404
-    if not session.get("is_owner"):
+    if not session.get("owner_authed"):
         return render_template("owner_login.html")
     return render_template("owner.html")
 
@@ -293,8 +293,8 @@ def uploaded_file(filename):
 @app.route("/api/owner/session", methods=["GET"])
 def owner_session():
     return jsonify({
-        "authenticated": bool(session.get("is_owner")),
-        "username": session.get("owner_username") if session.get("is_owner") else None,
+        "authenticated": bool(session.get("owner_authed")),
+        "username": session.get("owner_username") if session.get("owner_authed") else None,
     })
 
 
@@ -309,7 +309,7 @@ def owner_login():
     conn.close()
 
     if account and username == account["username"] and check_password_hash(account["password_hash"], password):
-        session["is_owner"] = True
+        session["owner_authed"] = True
         session["owner_username"] = username
         return jsonify({"authenticated": True, "username": username})
     return jsonify({"error": "Invalid username or password"}), 401
