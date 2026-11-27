@@ -182,6 +182,82 @@ body {
   color: #fff;
 }
 
+/* Welcome Landing Page */
+.welcome-wrap {
+  padding: 46px 0 56px;
+}
+
+.welcome-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 34px;
+}
+
+.welcome-tag {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  background: var(--warn-bg);
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.welcome-card h1 {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+
+.welcome-lead {
+  color: var(--muted);
+  max-width: 680px;
+  margin-bottom: 24px;
+}
+
+.welcome-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.welcome-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.welcome-box h3 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.welcome-box p {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.welcome-contact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
 /* Simple Hero */
 .hero {
   background: #ffffff;

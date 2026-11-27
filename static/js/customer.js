@@ -61,7 +61,7 @@
 
   function renderProjects() {
     if (!state.projects.length) {
-      projectsGrid.innerHTML = `<div class="loading-state">No projects match your current filter. Try another category or keyword.</div>`;
+      projectsGrid.innerHTML = `<div class="loading-state">No projects added yet. Check back soon or submit your project request below.</div>`;
       return;
     }
 

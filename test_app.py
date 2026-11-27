@@ -8,8 +8,16 @@ import app as cw
 def run_tests():
     c = cw.app.test_client()
 
-    r_cust = c.get("/")
+    r_welcome = c.get("/")
+    assert r_welcome.status_code == 200
+    assert b"Enter Customer Dashboard" in r_welcome.data
+    assert b"/portal" in r_welcome.data
+    assert b"/owner" not in r_welcome.data
+    assert b"APEX" not in r_welcome.data
+
+    r_cust = c.get("/portal")
     assert r_cust.status_code == 200
+    assert b"Submit Your Project" in r_cust.data
     assert b"/owner" not in r_cust.data
     assert b"APEX" not in r_cust.data
 

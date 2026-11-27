@@ -200,173 +200,6 @@ def init_db():
             (AUTHORIZED_RESET_EMAIL,),
         )
 
-    cur.execute(
-        "UPDATE client_requests SET reference_code = REPLACE(reference_code, 'APEX-', 'GVC-') WHERE reference_code LIKE 'APEX-%'"
-    )
-
-    count = cur.execute("SELECT COUNT(*) FROM projects").fetchone()[0]
-    if count == 0:
-        now = datetime.now().strftime("%Y-%m-%d %H:%M")
-        seed_projects = [
-            (
-                "Skyline Horizon Residency",
-                "Residential",
-                "Completed",
-                "Whitefield, Bengaluru",
-                "42,000 sq.ft",
-                "$3.2M",
-                "2025",
-                100,
-                "A 14-unit luxury sustainable apartment complex featuring solar rooftop arrays, rainwater harvesting, and contemporary exposed-concrete balconies.",
-                "IGBC Gold Certified, Solar Microgrid, Smart Access",
-                "/static/images/project-residential.svg",
-                1,
-                now,
-                now,
-            ),
-            (
-                "Vertex Tech & Commerce Hub",
-                "Commercial",
-                "Completed",
-                "Hitech City, Hyderabad",
-                "85,000 sq.ft",
-                "$7.8M",
-                "2025",
-                100,
-                "Six-story Grade-A commercial office complex with double-glazed curtain walls, seismic-resistant RCC framing, and multi-level basement parking.",
-                "LEED Silver, Double-Glazed Facade, 240 Car Bays",
-                "/static/images/project-commercial.svg",
-                1,
-                now,
-                now,
-            ),
-            (
-                "Meridian Logistics & Cold Park",
-                "Industrial",
-                "Ongoing",
-                "Chakan MIDC, Pune",
-                "120,000 sq.ft",
-                "$5.4M",
-                "2026",
-                72,
-                "High-bay pre-engineered steel warehouse with super-flat laser-screeded industrial flooring, dock levelers, and insulated cold-storage zones.",
-                "PEB Clear Span 36m, Laser-Screed Slab, 18 Loading Docks",
-                "/static/images/project-industrial.svg",
-                1,
-                now,
-                now,
-            ),
-            (
-                "Heritage Courtyard Villa Restoration",
-                "Renovation",
-                "Completed",
-                "Jayanagar, Bengaluru",
-                "6,800 sq.ft",
-                "$680K",
-                "2024",
-                100,
-                "Complete structural retrofitting and architectural restoration of a 1970s bungalow into a modern courtyard home with teak louvers and skylight atrium.",
-                "Structural Retrofitting, Skylight Atrium, Acoustic Glazing",
-                "/static/images/project-renovation.svg",
-                1,
-                now,
-                now,
-            ),
-            (
-                "Greenbridge Civic Overpass & Plaza",
-                "Infrastructure",
-                "Ongoing",
-                "GIFT Corridor, Ahmedabad",
-                "1.4 km Span",
-                "$11.5M",
-                "2026",
-                58,
-                "Post-tensioned concrete pedestrian and light-transit bridge paired with landscaped urban plaza, storm drainage, and LED architectural lighting.",
-                "Post-Tensioned Box Girder, Urban Plaza, Smart Drainage",
-                "/static/images/project-infrastructure.svg",
-                1,
-                now,
-                now,
-            ),
-        ]
-
-        cur.executemany(
-            """
-            INSERT INTO projects (
-                title, category, status, location, area_sqft, budget,
-                completion_year, progress, description, highlights, image_url,
-                featured, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            seed_projects,
-        )
-
-        seed_updates = [
-            (1, "Final Handover & Occupancy Certificate", "All 14 apartments handed over after full MEP load testing and municipal OC approval.", 100, "2025-11-18 16:00"),
-            (2, "Facade Glazing & HVAC Commissioning", "Completed curtain-wall installation and chilled-water HVAC balancing across floors 1-6.", 100, "2025-09-05 14:30"),
-            (3, "Roof Sheeting & Laser-Screed Flooring", "Primary PEB portal frames erected; 75% of FM2 super-flat concrete slab poured and cured.", 72, "2026-11-10 11:15"),
-            (5, "Pier Cap Casting & Girder Launching", "12 of 16 piers completed; pre-cast box girder launching underway on the east approach.", 58, "2026-11-19 09:45"),
-        ]
-        cur.executemany(
-            """
-            INSERT INTO work_updates (project_id, milestone, notes, progress_at_update, logged_at)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            seed_updates,
-        )
-
-    req_count = cur.execute("SELECT COUNT(*) FROM client_requests").fetchone()[0]
-    if req_count == 0:
-        now = datetime.now().strftime("%Y-%m-%d %H:%M")
-        cur.execute(
-            """
-            INSERT INTO client_requests (
-                reference_code, client_name, email, phone, project_title,
-                category, location, area_sqft, estimated_budget, timeline,
-                requirements, status, owner_notes, quoted_amount, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                "GVC-2026-101",
-                "Rohan Deshmukh",
-                "rohan.deshmukh@example.com",
-                "+91 98204 11223",
-                "Modern Duplex Residence with Home Office",
-                "Residential",
-                "Baner, Pune",
-                "3,600 sq.ft",
-                "$280K - $340K",
-                "10 Months",
-                "Looking for turnkey G+2 residential construction with rooftop garden, basement parking for 2 cars, and solar water heating.",
-                "New",
-                "",
-                "",
-                now,
-                now,
-            ),
-        )
-
-    msg_count = cur.execute("SELECT COUNT(*) FROM contact_messages").fetchone()[0]
-    if msg_count == 0:
-        now = datetime.now().strftime("%Y-%m-%d %H:%M")
-        cur.execute(
-            """
-            INSERT INTO contact_messages (
-                name, email, phone, subject, message, status, owner_reply_note, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                "Ananya Sharma",
-                "ananya.s@example.com",
-                "+91 99001 44556",
-                "Site Visit Request for Commercial Plot",
-                "Hello team, we saw your Vertex Tech Hub project and would like to schedule a site evaluation for our 12,000 sq.ft commercial plot next Tuesday.",
-                "Unread",
-                "",
-                now,
-            ),
-        )
-
     conn.commit()
     conn.close()
 
@@ -375,11 +208,18 @@ init_db()
 
 
 @app.route("/")
-def customer_portal():
+def customer_welcome():
     if PORTAL_MODE == "owner":
         if not session.get("is_owner"):
             return render_template("owner_login.html")
         return render_template("owner.html")
+    return render_template("welcome.html")
+
+
+@app.route("/portal")
+def customer_portal():
+    if PORTAL_MODE == "owner":
+        return jsonify({"error": "Not found"}), 404
     return render_template("customer.html")
 
 
