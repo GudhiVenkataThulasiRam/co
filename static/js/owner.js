@@ -1,8 +1,4 @@
 (() => {
-  const loginSection = document.getElementById("loginSection");
-  const loginCard = document.getElementById("loginCard");
-  const forgotPasswordCard = document.getElementById("forgotPasswordCard");
-  const dashboardSection = document.getElementById("dashboardSection");
   const logoutBtn = document.getElementById("logoutBtn");
 
   const projectFormModal = document.getElementById("projectFormModal");
@@ -29,22 +25,13 @@
     return "status-upcoming";
   }
 
-  async function checkSession() {
+  async function initDashboard() {
     const res = await fetch("/api/owner/session");
     const data = await res.json();
-    if (data.authenticated) {
-      showDashboard();
-    } else {
-      loginSection.classList.remove("hidden");
-      dashboardSection.classList.add("hidden");
-      logoutBtn.classList.add("hidden");
+    if (!data.authenticated) {
+      window.location.reload();
+      return;
     }
-  }
-
-  async function showDashboard() {
-    loginSection.classList.add("hidden");
-    dashboardSection.classList.remove("hidden");
-    logoutBtn.classList.remove("hidden");
     await Promise.all([loadOverview(), loadOwnerProjects(), loadClientRequests(), loadContactMessages()]);
   }
 
@@ -233,69 +220,9 @@
       .join("");
   }
 
-  document.getElementById("ownerLoginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const feedback = document.getElementById("loginFeedback");
-    feedback.textContent = "Signing in...";
-    feedback.className = "form-feedback";
-
-    const payload = {
-      username: document.getElementById("loginUsername").value,
-      password: document.getElementById("loginPassword").value,
-    };
-
-    const res = await fetch("/api/owner/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      feedback.textContent = "";
-      showDashboard();
-    } else {
-      feedback.className = "form-feedback err";
-      feedback.textContent = data.error || "Sign in failed";
-    }
-  });
-
-  document.getElementById("showForgotPasswordBtn").addEventListener("click", () => {
-    loginCard.classList.add("hidden");
-    forgotPasswordCard.classList.remove("hidden");
-    document.getElementById("forgotFeedback").textContent = "";
-  });
-
-  document.getElementById("backToLoginBtn").addEventListener("click", () => {
-    forgotPasswordCard.classList.add("hidden");
-    loginCard.classList.remove("hidden");
-    document.getElementById("loginFeedback").textContent = "";
-  });
-
-  document.getElementById("forgotPasswordForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const feedback = document.getElementById("forgotFeedback");
-    feedback.className = "form-feedback";
-    feedback.textContent = "Sending reset link...";
-
-    const email = document.getElementById("forgotEmail").value.trim();
-    const res = await fetch("/api/owner/forgot-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      feedback.className = "form-feedback ok";
-      feedback.textContent = data.message;
-    } else {
-      feedback.className = "form-feedback err";
-      feedback.textContent = data.error || "Could not send reset link.";
-    }
-  });
-
   logoutBtn.addEventListener("click", async () => {
     await fetch("/api/owner/logout", { method: "POST" });
-    checkSession();
+    window.location.reload();
   });
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -520,5 +447,5 @@
     }
   });
 
-  checkSession();
+  initDashboard();
 })();

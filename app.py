@@ -41,11 +41,12 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.secret_key = os.environ.get("CONSTRUCTION_SECRET_KEY", "apexbuild-dev-secret-2026")
+app.secret_key = os.environ.get("CONSTRUCTION_SECRET_KEY", "gvc-constructions-secret-2026")
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
 CORS(app)
 
+PORTAL_MODE = (os.environ.get("PORTAL_MODE") or "all").strip().lower()
 DEFAULT_OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "gvchowdary")
 DEFAULT_OWNER_PASSWORD = os.environ.get("OWNER_PASSWORD", "GVBuild@2026")
 AUTHORIZED_RESET_EMAIL = "thulasigv14@gmail.com"
@@ -199,6 +200,10 @@ def init_db():
             (AUTHORIZED_RESET_EMAIL,),
         )
 
+    cur.execute(
+        "UPDATE client_requests SET reference_code = REPLACE(reference_code, 'APEX-', 'GVC-') WHERE reference_code LIKE 'APEX-%'"
+    )
+
     count = cur.execute("SELECT COUNT(*) FROM projects").fetchone()[0]
     if count == 0:
         now = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -322,7 +327,7 @@ def init_db():
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                "APEX-2026-101",
+                "GVC-2026-101",
                 "Rohan Deshmukh",
                 "rohan.deshmukh@example.com",
                 "+91 98204 11223",
@@ -371,6 +376,10 @@ init_db()
 
 @app.route("/")
 def customer_portal():
+    if PORTAL_MODE == "owner":
+        if not session.get("is_owner"):
+            return render_template("owner_login.html")
+        return render_template("owner.html")
     return render_template("customer.html")
 
 
@@ -423,6 +432,10 @@ def send_reset_email(recipient_email, reset_link):
 
 @app.route("/owner")
 def owner_portal():
+    if PORTAL_MODE == "customer":
+        return jsonify({"error": "Not found"}), 404
+    if not session.get("is_owner"):
+        return render_template("owner_login.html")
     return render_template("owner.html")
 
 
@@ -650,7 +663,7 @@ def create_client_request():
         return jsonify({"error": f"Missing required fields: {', '.join(missing)}"}), 400
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    ref_code = f"APEX-{datetime.now().strftime('%Y')}-{str(uuid.uuid4())[:5].upper()}"
+    ref_code = f"GVC-{datetime.now().strftime('%Y')}-{str(uuid.uuid4())[:5].upper()}"
 
     conn = get_db()
     cur = conn.cursor()

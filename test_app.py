@@ -8,8 +8,17 @@ import app as cw
 def run_tests():
     c = cw.app.test_client()
 
-    assert c.get("/").status_code == 200
-    assert c.get("/owner").status_code == 200
+    r_cust = c.get("/")
+    assert r_cust.status_code == 200
+    assert b"/owner" not in r_cust.data
+    assert b"APEX" not in r_cust.data
+
+    r_owner_unauth = c.get("/owner")
+    assert r_owner_unauth.status_code == 200
+    assert b"Owner Sign In" in r_owner_unauth.data
+    assert b"dashboardSection" not in r_owner_unauth.data
+    assert b"Customer Site" not in r_owner_unauth.data
+
     assert c.get("/owner/reset-password").status_code == 200
     r_proj = c.get("/api/projects").get_json()
     assert isinstance(r_proj["projects"], list)
@@ -82,6 +91,7 @@ def run_tests():
     req_obj = r_req.get_json()["request"]
     req_id = req_obj["id"]
     ref = req_obj["reference_code"]
+    assert ref.startswith("GVC-")
 
     r_track = c.get(f"/api/client-requests/track?ref={ref}")
     assert r_track.status_code == 200
@@ -104,6 +114,11 @@ def run_tests():
         "/api/owner/login",
         json={"username": cw.DEFAULT_OWNER_USERNAME, "password": cw.DEFAULT_OWNER_PASSWORD},
     ).status_code == 200
+    r_owner_auth = c.get("/owner")
+    assert r_owner_auth.status_code == 200
+    assert b"dashboardSection" in r_owner_auth.data
+    assert b"Customer Site" not in r_owner_auth.data
+    assert b'href="/"' not in r_owner_auth.data
     assert c.get("/api/owner/overview").status_code == 200
 
     r_new_proj = c.post(

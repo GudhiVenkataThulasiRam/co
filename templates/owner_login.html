@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G.V.Chowdary — Owner Sign In</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-mark">GC</span>
+        <span>
+          <strong>G.V.Chowdary</strong>
+          <small>Owner Portal</small>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container owner-main">
+    <section id="loginSection" class="login-wrapper">
+      <div class="login-card" id="loginCard">
+        <h1>Owner Sign In</h1>
+        <p>Sign in to manage projects, update work progress, and review customer requests.</p>
+
+        <form id="ownerLoginForm" class="styled-form">
+          <div class="field">
+            <label for="loginUsername">Username</label>
+            <input id="loginUsername" name="username" required placeholder="Enter username" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" name="password" required placeholder="Enter password" autocomplete="current-password" />
+          </div>
+          <div class="auth-links-row">
+            <button type="button" class="link-btn" id="showForgotPasswordBtn">Forgot password?</button>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+          <div id="loginFeedback" class="form-feedback"></div>
+        </form>
+      </div>
+
+      <div class="login-card hidden" id="forgotPasswordCard">
+        <h1>Forgot Password</h1>
+        <p>Reset links are sent only to <code>thulasigv14@gmail.com</code>.</p>
+
+        <form id="forgotPasswordForm" class="styled-form">
+          <div class="field">
+            <label for="forgotEmail">Recovery Email</label>
+            <input id="forgotEmail" type="email" name="email" required placeholder="thulasigv14@gmail.com" autocomplete="email" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Send Reset Link</button>
+          <div id="forgotFeedback" class="form-feedback"></div>
+        </form>
+
+        <div class="auth-links-row" style="margin-top:16px;justify-content:center;">
+          <button type="button" class="link-btn" id="backToLoginBtn">&larr; Back to Sign In</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const loginCard = document.getElementById("loginCard");
+      const forgotPasswordCard = document.getElementById("forgotPasswordCard");
+
+      document.getElementById("ownerLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const feedback = document.getElementById("loginFeedback");
+        feedback.textContent = "Signing in...";
+        feedback.className = "form-feedback";
+
+        const res = await fetch("/api/owner/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("loginUsername").value,
+            password: document.getElementById("loginPassword").value,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          feedback.className = "form-feedback err";
+          feedback.textContent = data.error || "Sign in failed";
+        }
+      });
+
+      document.getElementById("showForgotPasswordBtn").addEventListener("click", () => {
+        loginCard.classList.add("hidden");
+        forgotPasswordCard.classList.remove("hidden");
+        document.getElementById("forgotFeedback").textContent = "";
+      });
+
+      document.getElementById("backToLoginBtn").addEventListener("click", () => {
+        forgotPasswordCard.classList.add("hidden");
+        loginCard.classList.remove("hidden");
+        document.getElementById("loginFeedback").textContent = "";
+      });
+
+      document.getElementById("forgotPasswordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const feedback = document.getElementById("forgotFeedback");
+        feedback.className = "form-feedback";
+        feedback.textContent = "Sending reset link...";
+
+        const email = document.getElementById("forgotEmail").value.trim();
+        const res = await fetch("/api/owner/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          feedback.className = "form-feedback ok";
+          feedback.textContent = data.message;
+        } else {
+          feedback.className = "form-feedback err";
+          feedback.textContent = data.error || "Could not send reset link.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
