@@ -7,6 +7,7 @@
   let projectsCache = [];
   let requestsCache = [];
   let messagesCache = [];
+  let modalImages = [];
 
   function esc(str) {
     return String(str ?? "")
@@ -23,6 +24,29 @@
     if (s === "ongoing" || s === "in progress" || s === "under review") return "status-ongoing";
     if (s === "declined") return "status-declined";
     return "status-upcoming";
+  }
+
+  function getProjectImages(p) {
+    const list = Array.isArray(p.images) && p.images.length ? p.images : [p.image_url];
+    return list.filter(Boolean);
+  }
+
+  function renderModalImagesPreview() {
+    const container = document.getElementById("projImagesPreview");
+    if (!modalImages.length) {
+      container.innerHTML = `<small style="color:#64748b;">No photos attached yet (default category image will be used if left empty).</small>`;
+      return;
+    }
+    container.innerHTML = modalImages
+      .map(
+        (url, idx) => `
+      <div class="preview-thumb-item">
+        <img src="${esc(url)}" alt="Photo ${idx + 1}" onerror="this.src='/static/images/project-commercial.svg'" />
+        <button type="button" class="remove-thumb-btn" data-remove-idx="${idx}" title="Remove photo">&times;</button>
+      </div>
+    `
+      )
+      .join("");
   }
 
   async function initDashboard() {
@@ -56,13 +80,24 @@
     const list = document.getElementById("ownerProjectsList");
 
     if (!projectsCache.length) {
-      list.innerHTML = `<div class="loading-state">No construction works added yet. Click "+ Add New Work / Project" to begin.</div>`;
+      list.innerHTML = `<div class="loading-state">No construction works added yet. Click "+ Add Project" to begin.</div>`;
       return;
     }
 
     list.innerHTML = projectsCache
-      .map(
-        (p) => `
+      .map((p) => {
+        const imgs = getProjectImages(p);
+        const galleryHtml = `
+          <div class="owner-gallery-strip">
+            ${imgs
+              .map(
+                (url, idx) =>
+                  `<a href="${esc(url)}" target="_blank" rel="noopener" title="Open photo ${idx + 1}"><img src="${esc(url)}" alt="${esc(p.title)} ${idx + 1}" onerror="this.src='/static/images/project-commercial.svg'" /></a>`
+              )
+              .join("")}
+          </div>
+        `;
+        return `
       <article class="owner-item-card">
         <div class="owner-item-top">
           <div>
@@ -70,6 +105,7 @@
               <span class="cat-tag">${esc(p.category)}</span>
               <span class="status-tag ${statusClass(p.status)}">${esc(p.status)}</span>
               <strong>${Number(p.progress)}% Complete</strong>
+              <span class="status-tag status-upcoming">${imgs.length} ${imgs.length === 1 ? "Photo" : "Photos"}</span>
             </div>
             <h3>${esc(p.title)}</h3>
             <div class="owner-item-meta">
@@ -79,8 +115,8 @@
               <span>&#128197; ${esc(p.completion_year)}</span>
             </div>
           </div>
-          <img src="${esc(p.image_url)}" alt="${esc(p.title)}" style="width:120px;height:76px;object-fit:cover;border-radius:10px;border:1px solid #dce2ec;" onerror="this.src='/static/images/project-commercial.svg'" />
         </div>
+        ${galleryHtml}
         <p style="font-size:0.92rem;color:#334155;">${esc(p.description)}</p>
         <div class="progress-bar" style="margin:12px 0;">
           <div class="progress-fill" style="width:${Number(p.progress)}%"></div>
@@ -94,12 +130,12 @@
         </div>
         <div class="owner-actions">
           <button class="btn btn-primary btn-sm log-work-btn" data-id="${p.id}">+ Post Work Update</button>
-          <button class="btn btn-ghost btn-sm edit-proj-btn" data-id="${p.id}">Edit Details</button>
+          <button class="btn btn-ghost btn-sm edit-proj-btn" data-id="${p.id}">Edit Details &amp; Photos</button>
           <button class="btn btn-danger btn-sm delete-proj-btn" data-id="${p.id}">Delete</button>
         </div>
       </article>
-    `
-      )
+    `;
+      })
       .join("");
   }
 
@@ -154,7 +190,7 @@
               .map((s) => `<option value="${s}" ${r.status === s ? "selected" : ""}>${s}</option>`)
               .join("")}
           </select>
-          <input class="req-quote-input" placeholder="Quoted Amount (e.g., $310K)" value="${esc(r.quoted_amount || "")}" />
+          <input class="req-quote-input" placeholder="Quoted Amount (e.g., 55 Lakhs)" value="${esc(r.quoted_amount || "")}" />
           <input class="req-notes-input" placeholder="Owner notes / next step for client..." value="${esc(r.owner_notes || "")}" />
         </div>
 
@@ -243,12 +279,14 @@
   });
 
   document.getElementById("openAddProjectBtn").addEventListener("click", () => {
-    document.getElementById("projectFormTitle").textContent = "Add New Construction Work";
+    document.getElementById("projectFormTitle").textContent = "Add New Project";
     document.getElementById("editProjectId").value = "";
     document.getElementById("ownerProjectForm").reset();
     document.getElementById("projYear").value = "2026";
     projProgress.value = 25;
     projProgressVal.textContent = "25%";
+    modalImages = [];
+    renderModalImagesPreview();
     document.getElementById("initialMilestoneWrap").classList.remove("hidden");
     document.getElementById("projectFormFeedback").textContent = "";
     projectFormModal.classList.remove("hidden");
@@ -258,25 +296,60 @@
     projectFormModal.classList.add("hidden");
   });
 
+  // Upload multiple photos as soon as selected
+  document.getElementById("projImageFiles").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const feedback = document.getElementById("projectFormFeedback");
+    feedback.className = "form-feedback";
+    feedback.textContent = `Uploading ${files.length} photo(s)...`;
+
+    const fd = new FormData();
+    files.forEach((f) => fd.append("files", f));
+    const upRes = await fetch("/api/owner/upload", { method: "POST", body: fd });
+    const upData = await upRes.json();
+    if (!upRes.ok) {
+      feedback.className = "form-feedback err";
+      feedback.textContent = upData.error || "Image upload failed";
+      return;
+    }
+
+    (upData.image_urls || []).forEach((u) => {
+      if (!modalImages.includes(u)) modalImages.push(u);
+    });
+    renderModalImagesPreview();
+    feedback.className = "form-feedback ok";
+    feedback.textContent = `${upData.image_urls.length} photo(s) attached.`;
+    e.target.value = "";
+  });
+
+  document.getElementById("addImageUrlBtn").addEventListener("click", () => {
+    const input = document.getElementById("projImageUrlInput");
+    const url = input.value.trim();
+    if (!url) return;
+    if (!modalImages.includes(url)) {
+      modalImages.push(url);
+      renderModalImagesPreview();
+    }
+    input.value = "";
+  });
+
+  document.getElementById("projImagesPreview").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-remove-idx]");
+    if (!btn) return;
+    modalImages.splice(Number(btn.dataset.removeIdx), 1);
+    renderModalImagesPreview();
+  });
+
   document.getElementById("ownerProjectForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const feedback = document.getElementById("projectFormFeedback");
     feedback.className = "form-feedback";
     feedback.textContent = "Saving...";
 
-    let imageUrl = document.getElementById("projImageUrl").value.trim();
-    const fileInput = document.getElementById("projImageFile");
-    if (fileInput.files && fileInput.files[0]) {
-      const fd = new FormData();
-      fd.append("file", fileInput.files[0]);
-      const upRes = await fetch("/api/owner/upload", { method: "POST", body: fd });
-      const upData = await upRes.json();
-      if (!upRes.ok) {
-        feedback.className = "form-feedback err";
-        feedback.textContent = upData.error || "Image upload failed";
-        return;
-      }
-      imageUrl = upData.image_url;
+    const extraUrl = document.getElementById("projImageUrlInput").value.trim();
+    if (extraUrl && !modalImages.includes(extraUrl)) {
+      modalImages.push(extraUrl);
     }
 
     const editId = document.getElementById("editProjectId").value;
@@ -290,7 +363,7 @@
       budget: document.getElementById("projBudget").value,
       completion_year: document.getElementById("projYear").value,
       highlights: document.getElementById("projHighlights").value,
-      image_url: imageUrl,
+      images: modalImages,
       description: document.getElementById("projDescription").value,
       initial_milestone: document.getElementById("projInitialMilestone").value,
     };
@@ -384,7 +457,9 @@
       document.getElementById("projBudget").value = p.budget;
       document.getElementById("projYear").value = p.completion_year;
       document.getElementById("projHighlights").value = p.highlights || "";
-      document.getElementById("projImageUrl").value = p.image_url || "";
+      document.getElementById("projImageUrlInput").value = "";
+      modalImages = [...getProjectImages(p)];
+      renderModalImagesPreview();
       document.getElementById("projDescription").value = p.description;
       document.getElementById("initialMilestoneWrap").classList.add("hidden");
       document.getElementById("projectFormFeedback").textContent = "";

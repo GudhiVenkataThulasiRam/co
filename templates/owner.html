@@ -161,15 +161,14 @@
           <input id="projHighlights" placeholder="e.g., Solar Roof, Rainwater Harvesting" />
         </div>
 
-        <div class="form-row">
-          <div class="field">
-            <label for="projImageUrl">Image URL (optional)</label>
-            <input id="projImageUrl" placeholder="/static/images/project-residential.svg" />
+        <div class="field">
+          <label for="projImageFiles">Project Photos (You can select multiple images)</label>
+          <input id="projImageFiles" type="file" accept="image/*" multiple />
+          <div class="url-add-row">
+            <input id="projImageUrlInput" placeholder="Or paste an image URL and click Add (optional)" />
+            <button type="button" class="btn btn-ghost btn-sm" id="addImageUrlBtn">+ Add URL</button>
           </div>
-          <div class="field">
-            <label for="projImageFile">Or Upload Photo</label>
-            <input id="projImageFile" type="file" accept="image/*" />
-          </div>
+          <div class="modal-images-preview" id="projImagesPreview"></div>
         </div>
 
         <div class="field">

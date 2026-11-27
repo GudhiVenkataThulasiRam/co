@@ -115,6 +115,18 @@ def init_db():
 
     cur.execute(
         """
+        CREATE TABLE IF NOT EXISTS project_images (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_id INTEGER NOT NULL,
+            image_url TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+        )
+        """
+    )
+
+    cur.execute(
+        """
         CREATE TABLE IF NOT EXISTS client_requests (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             reference_code TEXT NOT NULL UNIQUE,
@@ -469,6 +481,12 @@ def list_projects():
             "SELECT * FROM work_updates WHERE project_id = ? ORDER BY id DESC",
             (item["id"],),
         ).fetchall()
+        img_rows = conn.execute(
+            "SELECT image_url FROM project_images WHERE project_id = ? ORDER BY id ASC",
+            (item["id"],),
+        ).fetchall()
+        images = [r["image_url"] for r in img_rows] or ([item["image_url"]] if item.get("image_url") else [])
+        item["images"] = images
         item["updates"] = [dict(u) for u in updates]
         projects.append(item)
 
@@ -614,22 +632,54 @@ def owner_overview():
     })
 
 
+def _normalize_project_images(raw_images, primary_url, fallback_url):
+    """Deduplicate and preserve order of project image URLs."""
+    urls = []
+    if isinstance(raw_images, list):
+        for entry in raw_images:
+            u = str(entry or "").strip()
+            if u and u not in urls:
+                urls.append(u)
+    primary = (primary_url or "").strip()
+    if primary and primary not in urls:
+        urls.insert(0, primary)
+    if not urls:
+        urls.append(fallback_url)
+    return urls
+
+
+def _sync_project_images(conn, project_id, image_urls, now):
+    """Persist ordered gallery images and update primary cover image_url."""
+    conn.execute("UPDATE projects SET image_url = ? WHERE id = ?", (image_urls[0], project_id))
+    conn.execute("DELETE FROM project_images WHERE project_id = ?", (project_id,))
+    conn.executemany(
+        "INSERT INTO project_images (project_id, image_url, created_at) VALUES (?, ?, ?)",
+        [(project_id, url, now) for url in image_urls],
+    )
+
+
 @app.route("/api/owner/upload", methods=["POST"])
 @owner_required
 def upload_project_image():
-    if "file" not in request.files:
-        return jsonify({"error": "No file part"}), 400
-    file = request.files["file"]
-    if file.filename == "":
-        return jsonify({"error": "No selected file"}), 400
-    if not allowed_file(file.filename):
-        return jsonify({"error": "Unsupported file type. Use png, jpg, jpeg, webp, gif, or svg."}), 400
+    files = request.files.getlist("files")
+    if not files and "file" in request.files:
+        files = [request.files["file"]]
 
-    safe_name = secure_filename(file.filename)
-    unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
-    save_path = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
-    file.save(save_path)
-    return jsonify({"image_url": f"/uploads/{unique_name}"}), 201
+    files = [f for f in files if f and f.filename]
+    if not files:
+        return jsonify({"error": "No selected file"}), 400
+
+    saved_urls = []
+    for file in files:
+        if not allowed_file(file.filename):
+            return jsonify({"error": f"Unsupported file type: {file.filename}. Use png, jpg, jpeg, webp, gif, or svg."}), 400
+        safe_name = secure_filename(file.filename)
+        unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
+        save_path = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
+        file.save(save_path)
+        saved_urls.append(f"/uploads/{unique_name}")
+
+    return jsonify({"image_urls": saved_urls, "image_url": saved_urls[0]}), 201
 
 
 @app.route("/api/owner/projects", methods=["POST"])
@@ -652,7 +702,8 @@ def create_project():
         "Renovation": "/static/images/project-renovation.svg",
         "Infrastructure": "/static/images/project-infrastructure.svg",
     }
-    image_url = (data.get("image_url") or "").strip() or default_images.get(data["category"], "/static/images/project-commercial.svg")
+    fallback_img = default_images.get(data["category"], "/static/images/project-commercial.svg")
+    image_urls = _normalize_project_images(data.get("images"), data.get("image_url"), fallback_img)
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
 
     conn = get_db()
@@ -676,12 +727,13 @@ def create_project():
             progress,
             data["description"].strip(),
             (data.get("highlights") or "").strip(),
-            image_url,
+            image_urls[0],
             now,
             now,
         ),
     )
     project_id = cur.lastrowid
+    _sync_project_images(conn, project_id, image_urls, now)
 
     initial_note = (data.get("initial_milestone") or "").strip()
     if initial_note:
@@ -692,6 +744,7 @@ def create_project():
 
     conn.commit()
     project = dict(conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone())
+    project["images"] = image_urls
     conn.close()
     return jsonify({"message": "Project added to portfolio", "project": project}), 201
 
@@ -714,6 +767,20 @@ def update_project(project_id):
         progress = 100
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    has_images_payload = ("images" in data) or ("image_url" in data)
+    if has_images_payload:
+        image_urls = _normalize_project_images(
+            data.get("images"),
+            data.get("image_url"),
+            existing_dict["image_url"],
+        )
+    else:
+        img_rows = conn.execute(
+            "SELECT image_url FROM project_images WHERE project_id = ? ORDER BY id ASC",
+            (project_id,),
+        ).fetchall()
+        image_urls = [r["image_url"] for r in img_rows] or [existing_dict["image_url"]]
+
     conn.execute(
         """
         UPDATE projects SET
@@ -733,13 +800,17 @@ def update_project(project_id):
             progress,
             (data.get("description") or existing_dict["description"]).strip(),
             (data.get("highlights") if data.get("highlights") is not None else existing_dict["highlights"]).strip(),
-            (data.get("image_url") or existing_dict["image_url"]).strip(),
+            image_urls[0],
             now,
             project_id,
         ),
     )
+    if has_images_payload:
+        _sync_project_images(conn, project_id, image_urls, now)
+
     conn.commit()
     updated = dict(conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone())
+    updated["images"] = image_urls
     conn.close()
     return jsonify({"message": "Project updated", "project": updated})
 

@@ -2,10 +2,14 @@
   const state = {
     category: "All",
     status: "All",
+    search: "",
     projects: [],
   };
 
   const projectsGrid = document.getElementById("projectsGrid");
+  const projectsCount = document.getElementById("projectsCount");
+  const projectSearch = document.getElementById("projectSearch");
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
   const projectModal = document.getElementById("projectModal");
   const projectModalBody = document.getElementById("projectModalBody");
   const closeProjectModal = document.getElementById("closeProjectModal");
@@ -29,6 +33,11 @@
     return "status-upcoming";
   }
 
+  function getProjectImages(p) {
+    const list = Array.isArray(p.images) && p.images.length ? p.images : [p.image_url];
+    return list.filter(Boolean);
+  }
+
   async function loadStats() {
     try {
       const res = await fetch("/api/stats");
@@ -45,6 +54,7 @@
     const params = new URLSearchParams({
       category: state.category,
       status: state.status,
+      q: state.search,
     });
     try {
       const res = await fetch(`/api/projects?${params.toString()}`);
@@ -52,27 +62,48 @@
       state.projects = data.projects || [];
       renderProjects();
     } catch {
+      projectsCount.textContent = "";
       projectsGrid.innerHTML = `<div class="loading-state">Could not load projects right now.</div>`;
     }
   }
 
   function renderProjects() {
-    if (!state.projects.length) {
-      projectsGrid.innerHTML = `<div class="loading-state">No projects added yet. Check back soon or submit your project request below.</div>`;
+    const count = state.projects.length;
+    projectsCount.textContent = `Showing ${count} ${count === 1 ? "project" : "projects"}`;
+
+    if (!count) {
+      const hasFilters = state.search || state.category !== "All" || state.status !== "All";
+      projectsGrid.innerHTML = hasFilters
+        ? `<div class="loading-state">No projects matched your search or filters. Try clearing the search box.</div>`
+        : `<div class="loading-state">No projects added yet. Check back soon or submit your project request below.</div>`;
       return;
     }
 
     projectsGrid.innerHTML = state.projects
-      .map(
-        (p) => `
-      <article class="project-card">
+      .map((p) => {
+        const imgs = getProjectImages(p);
+        const thumbsHtml =
+          imgs.length > 1
+            ? `<div class="card-thumbs">${imgs
+                .slice(0, 4)
+                .map(
+                  (img, idx) =>
+                    `<img src="${esc(img)}" data-card-thumb="${p.id}" data-img-src="${esc(img)}" class="${idx === 0 ? "active" : ""}" alt="${esc(p.title)} photo ${idx + 1}" onerror="this.src='/static/images/project-commercial.svg'" />`
+                )
+                .join("")}${imgs.length > 4 ? `<span class="thumb-more">+${imgs.length - 4}</span>` : ""}</div>`
+            : "";
+
+        return `
+      <article class="project-card" data-project-id="${p.id}">
         <div class="project-thumb">
-          <img src="${esc(p.image_url)}" alt="${esc(p.title)}" onerror="this.src='/static/images/project-commercial.svg'" />
+          <img class="card-cover-img" src="${esc(imgs[0])}" alt="${esc(p.title)}" onerror="this.src='/static/images/project-commercial.svg'" />
           <div class="project-badges">
             <span class="cat-tag">${esc(p.category)}</span>
             <span class="status-tag ${statusClass(p.status)}">${esc(p.status)}</span>
           </div>
+          ${imgs.length > 1 ? `<span class="photo-count-badge">${imgs.length} Photos</span>` : ""}
         </div>
+        ${thumbsHtml}
         <div class="project-body">
           <h3>${esc(p.title)}</h3>
           <div class="project-loc">&#128205; ${esc(p.location)}</div>
@@ -92,18 +123,21 @@
             </div>
           </div>
           <button class="btn btn-secondary btn-block view-project-btn" data-id="${p.id}">
-            View Details (${(p.updates || []).length} Updates)
+            View Details &amp; Photos (${imgs.length})
           </button>
         </div>
       </article>
-    `
-      )
+    `;
+      })
       .join("");
   }
 
   function openProjectModal(projectId) {
     const p = state.projects.find((item) => item.id === Number(projectId));
     if (!p) return;
+
+    const imgs = getProjectImages(p);
+    let activeIdx = 0;
 
     const highlights = (p.highlights || "")
       .split(",")
@@ -128,8 +162,31 @@
             .join("")
         : `<p style="color:#64748b;font-size:0.9rem;">No site logs published yet.</p>`;
 
+    const galleryControls =
+      imgs.length > 1
+        ? `
+      <button type="button" class="gallery-nav gallery-prev" id="galleryPrev" aria-label="Previous photo">&lsaquo;</button>
+      <button type="button" class="gallery-nav gallery-next" id="galleryNext" aria-label="Next photo">&rsaquo;</button>
+      <span class="gallery-counter" id="galleryCounter">1 / ${imgs.length}</span>
+    `
+        : "";
+
+    const galleryThumbs =
+      imgs.length > 1
+        ? `<div class="modal-thumbs" id="modalThumbs">${imgs
+            .map(
+              (img, idx) =>
+                `<img src="${esc(img)}" data-idx="${idx}" class="${idx === 0 ? "active" : ""}" alt="Thumbnail ${idx + 1}" onerror="this.src='/static/images/project-commercial.svg'" />`
+            )
+            .join("")}</div>`
+        : "";
+
     projectModalBody.innerHTML = `
-      <img class="modal-hero-img" src="${esc(p.image_url)}" alt="${esc(p.title)}" onerror="this.src='/static/images/project-commercial.svg'" />
+      <div class="modal-gallery">
+        <img id="modalMainImg" class="modal-hero-img" src="${esc(imgs[0])}" alt="${esc(p.title)}" onerror="this.src='/static/images/project-commercial.svg'" />
+        ${galleryControls}
+      </div>
+      ${galleryThumbs}
       <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
         <span class="cat-tag">${esc(p.category)}</span>
         <span class="status-tag ${statusClass(p.status)}">${esc(p.status)}</span>
@@ -155,6 +212,25 @@
         <a href="#submit-project" class="btn btn-primary" id="modalQuoteBtn">Request a Similar Project</a>
       </div>
     `;
+
+    function setModalImage(newIdx) {
+      activeIdx = (newIdx + imgs.length) % imgs.length;
+      document.getElementById("modalMainImg").src = imgs[activeIdx];
+      const counter = document.getElementById("galleryCounter");
+      if (counter) counter.textContent = `${activeIdx + 1} / ${imgs.length}`;
+      projectModalBody.querySelectorAll("#modalThumbs img").forEach((el, idx) => {
+        el.classList.toggle("active", idx === activeIdx);
+      });
+    }
+
+    if (imgs.length > 1) {
+      document.getElementById("galleryPrev").addEventListener("click", () => setModalImage(activeIdx - 1));
+      document.getElementById("galleryNext").addEventListener("click", () => setModalImage(activeIdx + 1));
+      document.getElementById("modalThumbs").addEventListener("click", (e) => {
+        const thumb = e.target.closest("[data-idx]");
+        if (thumb) setModalImage(Number(thumb.dataset.idx));
+      });
+    }
 
     document.getElementById("modalQuoteBtn").addEventListener("click", () => {
       projectModal.classList.add("hidden");
@@ -183,7 +259,35 @@
     loadProjects();
   });
 
+  let searchTimer;
+  projectSearch.addEventListener("input", () => {
+    const val = projectSearch.value.trim();
+    clearSearchBtn.classList.toggle("hidden", !val);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.search = val;
+      loadProjects();
+    }, 200);
+  });
+
+  clearSearchBtn.addEventListener("click", () => {
+    projectSearch.value = "";
+    clearSearchBtn.classList.add("hidden");
+    state.search = "";
+    loadProjects();
+    projectSearch.focus();
+  });
+
   projectsGrid.addEventListener("click", (e) => {
+    const thumb = e.target.closest("[data-card-thumb]");
+    if (thumb) {
+      const card = thumb.closest(".project-card");
+      card.querySelector(".card-cover-img").src = thumb.dataset.imgSrc;
+      card.querySelectorAll(".card-thumbs img").forEach((img) => img.classList.remove("active"));
+      thumb.classList.add("active");
+      return;
+    }
+
     const btn = e.target.closest(".view-project-btn");
     if (btn) openProjectModal(btn.dataset.id);
   });

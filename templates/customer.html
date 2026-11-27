@@ -59,20 +59,34 @@
       <div class="section-header">
         <div>
           <h2>Our Projects</h2>
-          <p>Browse completed works and current construction progress.</p>
+          <p>Browse completed works and ongoing construction sites.</p>
         </div>
+        <span class="results-count" id="projectsCount">Loading...</span>
       </div>
 
-      <div class="filter-bar">
-        <div class="filter-group" id="categoryFilters">
-          <button class="chip active" data-category="All">All</button>
-          <button class="chip" data-category="Residential">Residential</button>
-          <button class="chip" data-category="Infrastructure">Infrastructure</button>
+      <div class="pro-search-panel">
+        <div class="pro-search-box">
+          <span class="search-icon" aria-hidden="true">&#128269;</span>
+          <input
+            type="text"
+            id="projectSearch"
+            placeholder="Search projects by title, location (e.g., Tirupati), or details..."
+            autocomplete="off"
+          />
+          <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" aria-label="Clear search">Clear</button>
         </div>
-        <div class="filter-group" id="statusFilters">
-          <button class="chip chip-soft active" data-status="All">All Status</button>
-          <button class="chip chip-soft" data-status="Completed">Completed</button>
-          <button class="chip chip-soft" data-status="Ongoing">Ongoing</button>
+
+        <div class="filter-bar" style="margin-bottom:0;">
+          <div class="filter-group" id="categoryFilters">
+            <button class="chip active" data-category="All">All Types</button>
+            <button class="chip" data-category="Residential">Residential</button>
+            <button class="chip" data-category="Infrastructure">Infrastructure</button>
+          </div>
+          <div class="filter-group" id="statusFilters">
+            <button class="chip chip-soft active" data-status="All">All Status</button>
+            <button class="chip chip-soft" data-status="Completed">Completed</button>
+            <button class="chip chip-soft" data-status="Ongoing">Ongoing</button>
+          </div>
         </div>
       </div>
 

@@ -22,7 +22,8 @@ def run_tests():
     r_cust = c.get("/portal")
     assert r_cust.status_code == 200
     assert b"Submit Your Project" in r_cust.data
-    assert b"projectSearch" not in r_cust.data
+    assert b"projectSearch" in r_cust.data
+    assert b"clearSearchBtn" in r_cust.data
     assert b"/owner" not in r_cust.data
     assert b"APEX" not in r_cust.data
 
@@ -134,23 +135,50 @@ def run_tests():
     assert b'href="/"' not in r_owner_auth.data
     assert c.get("/api/owner/overview").status_code == 200
 
+    # Test multiple file upload and multi-image project creation + retrieval
+    import io
+    r_up = c.post(
+        "/api/owner/upload",
+        data={
+            "files": [
+                (io.BytesIO(b"<svg xmlns='http://www.w3.org/2000/svg'/>"), "site1.svg"),
+                (io.BytesIO(b"<svg xmlns='http://www.w3.org/2000/svg'/>"), "site2.svg"),
+            ]
+        },
+        content_type="multipart/form-data",
+    )
+    assert r_up.status_code == 201
+    uploaded_urls = r_up.get_json()["image_urls"]
+    assert len(uploaded_urls) == 2
+
     r_new_proj = c.post(
         "/api/owner/projects",
         json={
             "title": "Horizon Mall Annex",
-            "category": "Commercial",
+            "category": "Infrastructure",
             "status": "Ongoing",
-            "location": "Kochi",
+            "location": "Tirupati",
             "area_sqft": "45000 sq.ft",
-            "budget": "$4.5M",
+            "budget": "4.5 Cr",
             "completion_year": "2026",
             "progress": 40,
-            "description": "Retail extension.",
+            "description": "Infrastructure extension.",
+            "images": uploaded_urls,
             "initial_milestone": "Foundation done",
         },
     )
     assert r_new_proj.status_code == 201
     new_pid = r_new_proj.get_json()["project"]["id"]
+    assert len(r_new_proj.get_json()["project"]["images"]) == 2
+
+    r_listed = [p for p in c.get("/api/projects").get_json()["projects"] if p["id"] == new_pid][0]
+    assert r_listed["images"] == uploaded_urls
+
+    # Clean up uploaded test files
+    for u in uploaded_urls:
+        fp = os.path.join(cw.app.config["UPLOAD_FOLDER"], os.path.basename(u))
+        if os.path.exists(fp):
+            os.remove(fp)
 
     r_upd = c.post(
         f"/api/owner/projects/{new_pid}/updates",
